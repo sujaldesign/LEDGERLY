@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("postgresql://ledgerly_179m_user:FK2uxSbF9iQtN2zu45KXzX8gK3Kh0E4U@dpg-dckno4hksfps73eu5tdg-a/ledgerly_179m")
+  url      = env("DATABASE_URL")
 }
 
 model User {
