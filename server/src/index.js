@@ -289,4 +289,6 @@ app.use((err,_req,res,_next)=>{
   console.error(err);
   res.status(500).json({error:"Something went wrong. Check the server terminal for details."});
 });
-app.listen(PORT,()=>console.log(`Ledgerly API running at http://localhost:${PORT}`));
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Ledgerly API running on port ${PORT}`);
+});
