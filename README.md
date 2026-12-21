@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Ledgerly — Banking Customer Analytics (Phases 1–5)
 
 A full-stack customer analytics workspace with a React/Vite frontend, Express API, Prisma database, account authentication, customer and transaction management, CSV ingestion, RFM segmentation, anomaly review, Customer 360, and an analytics assistant.
