@@ -1,14 +1,6 @@
-# Ledgerly — Banking Customer Analytics (Phases 1–5)
+# Ledgerly — Banking Customer Analytics
 
 A full-stack customer analytics workspace with a React/Vite frontend, Express API, Prisma database, account authentication, customer and transaction management, CSV ingestion, RFM segmentation, anomaly review, Customer 360, and an analytics assistant.
-
-## Features by phase
-
-- **Phase 1 — Foundation:** responsive dashboard, customer directory, transaction ledger, KPI cards, monthly cash-flow and category-spend charts.
-- **Phase 2 — Data engineering:** CSV ingestion, row validation, duplicate detection, customer matching/creation, ETL import history, export endpoints.
-- **Phase 3 — Behavioral/ML insights:** RFM quintile scoring, K-Means-style clustering was part of the earlier Base44 prototype; this standalone edition exposes RFM segments and recency-based risk, plus IQR high-value anomaly candidates. The churn score is a heuristic, not a trained probability. Anomaly candidates are not confirmed fraud.
-- **Phase 4 — Advanced analytics:** Customer 360 detail API, customer-level aggregates, built-in conversational analytics assistant, predictive/behavioral insights, Tableau-ready customer and transaction CSV exports.
-- **Phase 5 — Security:** registration, login, JWT sessions, profile editing, password change, one-time password reset links, TOTP authenticator MFA, protected API routes, per-user ownership filters and database relations.
 
 ## Requirements
 
