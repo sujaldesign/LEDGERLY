@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String           @id @default(cuid())
+  name           String
+  email          String           @unique
+  passwordHash   String
+  phone          String?
+  role           String           @default("ANALYST")
+  mfaEnabled     Boolean          @default(false)
+  mfaSecret      String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  customers      BankCustomer[]
+  transactions   BankTransaction[]
+  importBatches  ImportBatch[]
+  resetTokens    PasswordResetToken[]
+}
+
+model BankCustomer {
+  id             String            @id @default(cuid())
+  ownerId        String
+  customerCode   String
+  name           String
+  email          String?
+  phone          String?
+  city           String?
+  age            Int?
+  accountType    String?
+  accountStatus  String            @default("ACTIVE")
+  joinedAt       DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  owner          User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transactions   BankTransaction[]
+  @@unique([ownerId, customerCode])
+  @@index([ownerId, name])
+}
+
+model BankTransaction {
+  id             String        @id @default(cuid())
+  ownerId        String
+  customerId     String?
+  transactionRef String
+  amount         Float
+  type           String
+  category       String
+  channel        String        @default("ONLINE")
+  status         String        @default("COMPLETED")
+  city           String?
+  description    String?
+  transactionAt  DateTime
+  createdAt      DateTime      @default(now())
+  owner          User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  customer       BankCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  @@unique([ownerId, transactionRef])
+  @@index([ownerId, transactionAt])
+  @@index([ownerId, category])
+}
+
+model ImportBatch {
+  id            String   @id @default(cuid())
+  ownerId       String
+  filename      String
+  totalRows     Int
+  importedRows  Int
+  rejectedRows  Int
+  status        String
+  errorsJson    String?
+  createdAt     DateTime @default(now())
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  @@index([ownerId, createdAt])
+}
+
+model PasswordResetToken {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}

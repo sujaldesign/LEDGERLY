@@ -1,0 +1,27 @@
+{
+  "name": "ledgerly-banking-customer-analytics",
+  "private": true,
+  "version": "2.0.0",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm --workspace server run dev",
+    "dev:client": "npm --workspace client run dev",
+    "build": "npm --workspace client run build",
+    "start": "npm --workspace server run start",
+    "db:generate": "npm --workspace server run db:generate",
+    "db:migrate": "npm --workspace server run db:migrate",
+    "db:seed": "npm --workspace server run db:seed",
+    "test": "npm --workspace server test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prisma": "^8.0.0-rc.45"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1"
+  }
+}
