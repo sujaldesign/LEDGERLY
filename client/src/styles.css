@@ -19,9 +19,12 @@
 @media(max-width:700px){.cashflow-controls{align-items:flex-start}.period-tabs{width:100%;justify-content:space-between}.period-tabs button{flex:1;padding:8px 5px}.range-fields{width:100%}.range-field{flex:1;align-items:flex-start;flex-direction:column}.range-field input{max-width:none;width:100%}.cashflow-summary{gap:10px}.cashflow-summary span{font-size:9px}}
 
 
-/* Profile photo and expanded personal details */
-.avatar-photo{object-fit:cover;display:block;overflow:hidden;padding:0;border-radius:50%;}
-.photo-control{display:grid;gap:6px;}
-.photo-control input[type=file]{max-width:100%;padding:10px;background:#101b2c;border:1px dashed #35445b;border-radius:10px;color:#cbd5e1;}
-.profile-form textarea{width:100%;resize:vertical;min-height:100px;padding:12px 14px;border:1px solid #2a3a52;border-radius:10px;background:#101b2c;color:#e8edf7;font:inherit;}
-.profile-form textarea:focus{outline:1px solid #8d8df5;border-color:#8d8df5;}
+
+
+/* Minimal inline avatar edit control */
+.profile-avatar-wrap{position:relative;display:inline-flex;flex:0 0 auto;width:64px;height:64px;}
+.profile-avatar-wrap .avatar.big{width:64px;height:64px;}
+.profile-photo-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.profile-photo-edit{position:absolute;right:-3px;bottom:-3px;width:27px;height:27px;display:grid;place-items:center;border:2px solid #111d30;border-radius:50%;background:#263750;color:#eaf1fb;cursor:pointer;transition:background .18s ease,transform .18s ease;}
+.profile-photo-edit:hover{background:#39b990;transform:translateY(-1px);color:#071b17;}
+.profile-photo-input:focus-visible+.profile-photo-edit{outline:2px solid #8d8df5;outline-offset:3px;}
