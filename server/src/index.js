@@ -27,7 +27,7 @@ app.use("/api/auth", rateLimit({ windowMs: 15*60*1000, limit: 100 }));
 app.get("/api/health", (_req,res)=>res.json({ok:true,service:"ledgerly-api"}));
 
 const sign = (user) => jwt.sign({sub:user.id,email:user.email,role:user.role}, JWT_SECRET, {expiresIn:"8h"});
-const safeUser = (u) => ({id:u.id,name:u.name,email:u.email,phone:u.phone,role:u.role,mfaEnabled:u.mfaEnabled,createdAt:u.createdAt});
+const safeUser = (u) => ({id:u.id,name:u.name,email:u.email,phone:u.phone,jobTitle:u.jobTitle,company:u.company,location:u.location,bio:u.bio,avatarData:u.avatarData,role:u.role,mfaEnabled:u.mfaEnabled,createdAt:u.createdAt});
 function auth(req,res,next) {
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i,"");
   if (!token) return res.status(401).json({error:"Authentication required"});
@@ -63,7 +63,7 @@ app.get("/api/auth/me", auth, asyncRoute(async(req,res)=>{
   res.json({user:safeUser(user)});
 }));
 app.patch("/api/auth/profile", auth, asyncRoute(async(req,res)=>{
-  const schema = z.object({name:z.string().trim().min(2).max(80),phone:z.string().max(30).optional().nullable()});
+  const schema = z.object({name:z.string().trim().min(2).max(80),phone:z.string().max(30).optional().nullable(),jobTitle:z.string().max(100).optional().nullable(),company:z.string().max(120).optional().nullable(),location:z.string().max(120).optional().nullable(),bio:z.string().max(500).optional().nullable(),avatarData:z.string().max(1600000).regex(/^data:image\/(png|jpeg|webp);base64,/).optional().nullable()});
   const data = schema.parse(req.body);
   const user = await prisma.user.update({where:{id:req.user.sub},data});
   res.json({user:safeUser(user)});
