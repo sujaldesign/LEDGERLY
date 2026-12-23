@@ -15,7 +15,10 @@ import crypto from "node:crypto";
 const app = express();
 const prisma = new PrismaClient();
 const PORT = Number(process.env.PORT || 4000);
-const JWT_SECRET = process.env.JWT_SECRET || "dev-only-change-this-secret-before-deployment";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error("JWT_SECRET must be configured with at least 32 characters.");
+}
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 app.use(helmet());
 app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
