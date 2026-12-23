@@ -144,6 +144,29 @@ app.get("/api/dashboard",auth,asyncRoute(async(req,res)=>{
   }
   res.json({kpis:{customers,activeCustomers,transactions:transactions.length,credits,debits,netFlow:credits-debits,imports},categorySpend:Object.entries(category).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value),monthly:Object.values(monthly).sort((a,b)=>a.month.localeCompare(b.month)),recent:transactions.slice(0,8)});
 }));
+app.get("/api/dashboard/cashflow",auth,asyncRoute(async(req,res)=>{
+  const period=String(req.query.period||"monthly");
+  if(!["weekly","monthly","yearly","custom"].includes(period)) return res.status(400).json({error:"Invalid cash flow period"});
+  const now=new Date(); let start,end,group=period;
+  if(period==="custom"){
+    start=new Date(String(req.query.start||"")); end=new Date(String(req.query.end||""));
+    if(!req.query.start||!req.query.end||Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||start>end) return res.status(400).json({error:"Choose a valid start and end date"});
+    start.setUTCHours(0,0,0,0); end.setUTCHours(23,59,59,999);
+    const days=Math.ceil((end-start)/86400000)+1; group=days<=45?"daily":days<=180?"weekly":"monthly";
+  }else{
+    end=new Date(now); end.setUTCHours(23,59,59,999); start=new Date(now);
+    if(period==="weekly") start.setUTCDate(start.getUTCDate()-83);
+    if(period==="monthly") start.setUTCMonth(start.getUTCMonth()-11,1);
+    if(period==="yearly") start.setUTCFullYear(start.getUTCFullYear()-4,0,1);
+    start.setUTCHours(0,0,0,0);
+  }
+  const transactions=await prisma.bankTransaction.findMany({where:{ownerId:req.user.sub,status:"COMPLETED",transactionAt:{gte:start,lte:end}},select:{type:true,amount:true,transactionAt:true},orderBy:{transactionAt:"asc"}});
+  const keyFor=d=>{const x=new Date(d);if(group==="daily")return x.toISOString().slice(0,10);if(group==="weekly"){const day=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-day);return x.toISOString().slice(0,10);}if(group==="yearly")return String(x.getUTCFullYear());return x.toISOString().slice(0,7);};
+  const labelFor=key=>{if(group==="daily"||group==="weekly")return new Date(key+"T00:00:00.000Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"UTC"});if(group==="yearly")return key;return new Date(key+"-01T00:00:00.000Z").toLocaleDateString("en-IN",{month:"short",year:"2-digit",timeZone:"UTC"});};
+  const buckets={}; for(const t of transactions){const key=keyFor(t.transactionAt);buckets[key] ||= {key,credits:0,debits:0};buckets[key][t.type.toLowerCase()+"s"]+=Number(t.amount);}
+  const series=Object.values(buckets).sort((a,b)=>a.key.localeCompare(b.key)).map(b=>({...b,label:labelFor(b.key)}));
+  res.json({period,group,start:start.toISOString(),end:end.toISOString(),series,totals:{credits:series.reduce((s,x)=>s+x.credits,0),debits:series.reduce((s,x)=>s+x.debits,0)}});
+}));
 app.get("/api/customers",auth,asyncRoute(async(req,res)=>{
   const q=String(req.query.q||"").trim();
   const customers=await prisma.bankCustomer.findMany({where:{ownerId:req.user.sub,...(q?{OR:[{name:{contains:q}},{customerCode:{contains:q}},{email:{contains:q}},{city:{contains:q}}]}:{})},include:{_count:{select:{transactions:true}}},orderBy:{createdAt:"desc"}});
