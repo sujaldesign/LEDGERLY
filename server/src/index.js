@@ -417,7 +417,8 @@ app.post("/api/assistant",auth,asyncRoute(async(req,res)=>{
     console.error("OpenAI assistant error:",error.status||"",error.message);
     if(error.status===429)return res.status(503).json({error:"OpenAI is currently rate-limited or the API quota is unavailable. Check API billing and usage, then try again."});
     if(error.status===401||error.status===403)return res.status(503).json({error:"OpenAI API rejected the configured key. Check OPENAI_API_KEY and project API permissions."});
-    return res.status(502).json({error:"OpenAI could not complete the request. Please try again shortly."});
+    const detail=String(error.message||"Unknown provider error").replace(/[\\r\\n]+/g," ").slice(0,240);
+    return res.status(502).json({error:`OpenAI request failed: ${detail}`});
   }
   res.json({answer,generatedAt:new Date().toISOString(),model,provider:"OpenAI"});
 }));
