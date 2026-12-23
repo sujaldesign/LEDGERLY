@@ -117,7 +117,7 @@ function Assistant(){
         <div className="ai-conversation-head">
           <div className="ai-assistant-identity">
             <div className="ai-avatar"><BrainCircuit size={20}/><span/></div>
-            <div><b>Ledgerly Intelligence</b><small><span className="ai-status-dot"/> Workspace-aware AI analyst</small></div>
+            <div><b>Ledgerly Intelligence</b><small><span className="ai-status-dot"/> Claude-powered · Workspace-aware AI analyst</small></div>
           </div>
           <div className="ai-model-tag"><span/> {model||"AI ANALYST"}</div>
         </div>
