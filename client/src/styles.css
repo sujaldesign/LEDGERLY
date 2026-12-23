@@ -28,3 +28,30 @@
 .profile-photo-edit{position:absolute;right:-7px;bottom:-7px;width:25px;height:25px;display:grid;place-items:center;border:2px solid #111d30;border-radius:50%;background:#263750;color:#eaf1fb;cursor:pointer;transition:background .18s ease,transform .18s ease;}
 .profile-photo-edit:hover{background:#39b990;transform:translateY(-1px);color:#071b17;}
 .profile-photo-input:focus-visible+.profile-photo-edit{outline:2px solid #8d8df5;outline-offset:3px;}
+
+
+/* Profile form polish: keep the About field consistent with the dark UI */
+textarea{font:inherit}
+.profile-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.profile-grid>*{min-width:0}
+.profile-card{min-width:0}
+.profile-card .section-head>div{min-width:0}
+.profile-card .section-head .muted{overflow-wrap:anywhere}
+.profile-form .field textarea{
+  display:block;
+  width:100%;
+  min-height:112px;
+  padding:11px 12px;
+  border:1px solid #30415a;
+  border-radius:7px;
+  background:#0c1829;
+  color:#e8edf7;
+  outline:none;
+  font:12px/1.6 'DM Sans',sans-serif;
+  resize:vertical;
+  color-scheme:dark;
+}
+.profile-form .field textarea::placeholder{color:#71829b;opacity:1}
+.profile-form .field textarea:focus{border-color:#53c9a7;box-shadow:0 0 0 2px rgba(83,201,167,.12)}
+.profile-form .field textarea:disabled{opacity:.65;cursor:not-allowed}
+@media(max-width:1050px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
