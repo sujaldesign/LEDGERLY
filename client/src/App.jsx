@@ -4,9 +4,12 @@ import {LayoutDashboard,Users,ArrowLeftRight,BrainCircuit,ChartNoAxesCombined,Up
 import {AreaChart,Area,CartesianGrid,XAxis,YAxis,Tooltip,ResponsiveContainer,BarChart,Bar,PieChart,Pie,Cell} from "recharts";
 
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:0});
+// Vercel injects VITE_API_URL at build time. Keep the production API as a
+// safe fallback so a missing Vercel environment variable never sends /api
+// requests to the static frontend host (which returns a misleading 404).
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || ""
-).replace(/\/$/, "");
+  import.meta.env.VITE_API_URL || "https://ledgerly-api-7k4w.onrender.com"
+).trim().replace(/\/$/, "");
 
 async function api(path, opts = {}) {
   const token = localStorage.getItem("ledgerly_token");
