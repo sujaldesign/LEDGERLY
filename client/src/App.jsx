@@ -78,7 +78,77 @@ function Transactions(){const {data,error,reload}=useLoad("/api/transactions");c
 function Segments(){const {data,error}=useLoad("/api/analytics/segments");if(error)return <Error msg={error}/>;if(!data)return <div className="loading">Calculating customer segments…</div>;return <><PageHead eyebrow="BEHAVIORAL INTELLIGENCE / 04" title="Customer segments" sub="RFM scoring and recency-based risk indicators derived from transaction history."/><div className="segment-grid">{data.summary.map(s=><div className="card segment" key={s.name}><div className="segment-dot"/><strong>{s.value}</strong><span>{s.name}</span></div>)}</div><section className="card table-card"><div className="section-head"><div><h3>RFM customer analysis</h3><p className="muted">Recency, frequency and monetary value per customer</p></div><span className="tag">HEURISTIC MODEL</span></div><div className="table-wrap"><table><thead><tr><th>CUSTOMER</th><th>RECENCY</th><th>FREQUENCY</th><th>MONETARY</th><th>RFM SCORE</th><th>SEGMENT</th><th>CHURN RISK</th></tr></thead><tbody>{data.segments.map(c=><tr key={c.id}><td><b>{c.name}</b><small className="subcell">{c.customerCode}</small></td><td>{c.recency} days</td><td>{c.frequency}</td><td>{money(c.monetary)}</td><td><b>{c.rfmScore}/15</b></td><td>{c.segment}</td><td><span className={`status ${c.churnRisk.toLowerCase()}`}>{c.churnRisk}</span></td></tr>)}</tbody></table></div></section></>}
 function Insights(){const {data,error}=useLoad("/api/analytics/insights");if(error)return <Error msg={error}/>;if(!data)return <div className="loading">Generating insights…</div>;return <><PageHead eyebrow="MODEL OUTPUT / 05" title="ML insights" sub="Interpretable signals from transaction behavior. Review flagged records before acting."/><div className="insight-grid">{data.insights.map((i,n)=><div className="card insight" key={i.title}><span className="tag">SIGNAL 0{n+1}</span><h3>{i.title}</h3><strong>{typeof i.value==="number"&&i.title!=="Anomaly candidates"?money(i.value):i.value}</strong><p>{i.detail}</p></div>)}</div><section className="card table-card"><div className="section-head"><div><h3>Anomaly review queue</h3><p className="muted">IQR-based high-value debit candidates. Not confirmed fraud.</p></div><span className="status warning">{data.anomalies.length} flagged</span></div><TransactionTable rows={data.anomalies}/></section></>}
 function Imports(){const {data,error,reload}=useLoad("/api/imports");const [busy,setBusy]=useState(false);async function upload(e){const file=e.target.files?.[0];if(!file)return;setBusy(true);try{const csv=await file.text();const result=await api("/api/imports/csv",{method:"POST",body:JSON.stringify({filename:file.name,csv})});alert(`Imported ${result.batch.importedRows} rows. Rejected: ${result.batch.rejectedRows}`);reload();}catch(e){alert(e.message)}finally{setBusy(false);e.target.value="";}}return <><PageHead eyebrow="DATA PIPELINE / 06" title="Data imports" sub="Upload transaction CSV files, validate rows and track ETL outcomes." action={<label className="btn primary"><Upload size={16}/>{busy?"Importing…":"Upload CSV"}<input type="file" accept=".csv,text/csv" hidden onChange={upload} disabled={busy}/></label>}/><div className="card callout"><Upload/><div><b>CSV format</b><p className="muted">Required columns: transaction_ref, amount, type (CREDIT/DEBIT), date or transaction_at. Optional: customer_code, customer_name, category, channel, status, city, description.</p></div></div><section className="card table-card"><div className="section-head"><h3>Import history</h3><Button kind="secondary" onClick={reload}><RefreshCw size={15}/> Refresh</Button></div>{error?<Error msg={error}/>:<div className="table-wrap"><table><thead><tr><th>FILE</th><th>TOTAL ROWS</th><th>IMPORTED</th><th>REJECTED</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{(data?.imports||[]).map(i=><tr key={i.id}><td>{i.filename}</td><td>{i.totalRows}</td><td>{i.importedRows}</td><td>{i.rejectedRows}</td><td><span className={`status ${i.status.toLowerCase()}`}>{i.status}</span></td><td>{new Date(i.createdAt).toLocaleString()}</td></tr>)}</tbody></table>{!data?.imports?.length&&<div className="empty">No imports yet. Upload a CSV to begin.</div>}</div>}</section></>}
-function Assistant(){const [q,setQ]=useState("Which category has the highest spending?"),[history,setHistory]=useState([]),[busy,setBusy]=useState(false);async function ask(e){e.preventDefault();if(!q.trim()||busy)return;const question=q.trim();const priorHistory=history.slice(-10);setHistory(h=>[...h,{role:"user",text:question}]);setQ("");setBusy(true);try{const d=await api("/api/assistant",{method:"POST",body:JSON.stringify({message:question,history:priorHistory})});setHistory(h=>[...h,{role:"assistant",text:d.answer}]);}catch(e){setHistory(h=>[...h,{role:"assistant",text:e.message}]);}finally{setBusy(false);}}return <><PageHead eyebrow="OPENAI GENERATIVE AI / 07" title="Ledgerly AI assistant" sub="Ask questions naturally about banking, customers, transactions and analytics."/><div className="card chat-card"><div className="chat-intro"><div className="ai-icon"><BrainCircuit/></div><div><b>Ledgerly AI · OpenAI</b><small>Generative answers with secure access to your workspace analytics</small></div></div><div className="chat-body">{!history.length&&<div className="suggestions"><p className="muted">Try asking:</p>{["Which category has the highest spending?","Compare debit spending in 2025 and 2026","Find customer CUST-001 and summarize their activity","Explain what a high-value transaction anomaly means"].map(x=><button key={x} onClick={()=>setQ(x)}>{x} ↗</button>)}</div>}{history.map((m,i)=><div className={`bubble ${m.role}`} key={i}>{m.text}</div>)}{busy&&<div className="bubble assistant">OpenAI is analysing your question…</div>}</div><form className="chat-input" onSubmit={ask}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ask anything about banking or your workspace…"/><Button type="submit" disabled={busy}><Send size={16}/> Ask</Button></form></div></>}
+function Assistant(){
+  const [q,setQ]=useState("");
+  const [history,setHistory]=useState([]);
+  const [busy,setBusy]=useState(false);
+  const [model,setModel]=useState("");
+  const [lastQuestion,setLastQuestion]=useState("");
+  const bottomRef=React.useRef(null);
+  const prompts=[
+    {label:"Spending overview",detail:"Find my highest spending categories",icon:"↗",question:"Which categories have the highest debit spending? Include totals and useful observations."},
+    {label:"Customer intelligence",detail:"Identify valuable customers",icon:"◎",question:"Who are my top 5 customers by completed debit amount? Summarize their activity."},
+    {label:"Cash flow health",detail:"Review credits versus debits",icon:"⌁",question:"Summarize my workspace cash flow using completed transactions. Explain the net flow."},
+    {label:"Risk signals",detail:"Explain unusual transactions",icon:"△",question:"Review the available anomaly indicators and explain what deserves human review. Do not label anything as fraud."}
+  ];
+  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:"smooth",block:"end"});},[history,busy]);
+  async function ask(question=q){
+    const prompt=String(question||"").trim();
+    if(!prompt||busy)return;
+    const priorHistory=history.filter(m=>!m.error).slice(-10).map(({role,text})=>({role,text}));
+    setLastQuestion(prompt);
+    setHistory(h=>[...h,{role:"user",text:prompt,id:Date.now()}]);
+    setQ("");
+    setBusy(true);
+    try{
+      const d=await api("/api/assistant",{method:"POST",body:JSON.stringify({message:prompt,history:priorHistory})});
+      setModel(d.model||"");
+      setHistory(h=>[...h,{role:"assistant",text:d.answer||"I couldn't generate a response. Please try again.",id:Date.now()+1,generatedAt:d.generatedAt}]);
+    }catch(error){
+      setHistory(h=>[...h,{role:"assistant",text:error.message||"The assistant could not complete that request.",id:Date.now()+1,error:true}]);
+    }finally{setBusy(false);}
+  }
+  function submit(e){e.preventDefault();ask();}
+  function reset(){if(busy)return;setHistory([]);setQ("");setLastQuestion("");}
+  return <>
+    <PageHead eyebrow="LEDGERLY INTELLIGENCE / 07" title="Your AI analyst." sub="Ask questions, explore customer behaviour and turn banking data into clear next steps." action={<button className="btn secondary ai-new-chat" onClick={reset} disabled={!history.length||busy}><Plus size={15}/> New chat</button>}/>
+    <div className="ai-workspace">
+      <section className="ai-conversation card">
+        <div className="ai-conversation-head">
+          <div className="ai-assistant-identity">
+            <div className="ai-avatar"><BrainCircuit size={20}/><span/></div>
+            <div><b>Ledgerly Intelligence</b><small><span className="ai-status-dot"/> Gemini-powered · Workspace-aware AI analyst</small></div>
+          </div>
+          <div className="ai-model-tag"><span/> {model||"AI ANALYST"}</div>
+        </div>
+        <div className="ai-thread" aria-live="polite">
+          {!history.length&&<div className="ai-welcome">
+            <div className="ai-welcome-icon"><BrainCircuit size={27}/></div>
+            <div className="eyebrow">YOUR DATA. CLEARER DECISIONS.</div>
+            <h2>What would you like to understand?</h2>
+            <p>Ask about your customer portfolio, transaction activity or spending patterns. Ledgerly AI can query your workspace data before it answers.</p>
+            <div className="ai-prompt-grid">{prompts.map(p=><button className="ai-prompt" key={p.label} onClick={()=>ask(p.question)} disabled={busy}><span className="ai-prompt-icon">{p.icon}</span><span><b>{p.label}</b><small>{p.detail}</small></span><span className="ai-prompt-arrow">↗</span></button>)}</div>
+            <div className="ai-trust-note"><ShieldCheck size={15}/> Analytics tools are scoped to your signed-in workspace.</div>
+          </div>}
+          {history.map((m,i)=><article className={`ai-message ${m.role} ${m.error?"is-error":""}`} key={m.id||i}>
+            <div className="ai-message-avatar">{m.role==="assistant"?<BrainCircuit size={15}/>:<UserRound size={15}/>}</div>
+            <div className="ai-message-content"><div className="ai-message-meta"><b>{m.role==="assistant"?"Ledgerly AI":"You"}</b><span>{m.error?"Request failed":m.role==="assistant"?"ANALYSIS":"MESSAGE"}</span></div><div className="ai-message-text">{m.text}</div>{m.error&&i===history.length-1&&<button className="ai-retry" onClick={()=>ask(lastQuestion)} disabled={busy}><RefreshCw size={13}/> Try again</button>}</div>
+          </article>)}
+          {busy&&<article className="ai-message assistant"><div className="ai-message-avatar"><BrainCircuit size={15}/></div><div className="ai-message-content"><div className="ai-message-meta"><b>Ledgerly AI</b><span>WORKING</span></div><div className="ai-thinking"><i/><i/><i/><span>Checking workspace analytics…</span></div></div></article>}
+          <div ref={bottomRef}/>
+        </div>
+        <form className="ai-composer" onSubmit={submit}>
+          <textarea value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask();}}} placeholder="Ask Ledgerly about customers, transactions or trends…" rows={2} maxLength={1000} disabled={busy} aria-label="Message Ledgerly AI"/>
+          <div className="ai-composer-footer"><span>Workspace data stays scoped to your account · Enter to send · Shift + Enter for a new line</span><div><small>{q.length}/1000</small><button className="ai-send" type="submit" disabled={busy||!q.trim()} aria-label="Send message"><Send size={17}/></button></div></div>
+        </form>
+      </section>
+      <aside className="ai-side-panel">
+        <section className="card ai-capabilities"><div className="eyebrow">BUILT FOR ANALYSIS</div><h3>More than a chatbot.</h3><p>Ledgerly AI can use live workspace analytics to ground answers in your records.</p><ul><li><ChartNoAxesCombined size={16}/> Spending and cash-flow analysis</li><li><Users size={16}/> Customer lookup and segmentation</li><li><Activity size={16}/> Transaction pattern review</li><li><ShieldCheck size={16}/> Privacy-scoped analytics tools</li></ul></section>
+        <section className="card ai-guardrail"><ShieldCheck size={18}/><div><b>Human-reviewed insights</b><p>AI observations are decision support, not financial, credit or fraud determinations. Verify important findings before acting.</p></div></section>
+      </aside>
+    </div>
+  </>;
+}
 function Profile({user,onUserUpdate}) {
   const [name,setName]=useState(user.name||"");
   const [phone,setPhone]=useState(user.phone||"");

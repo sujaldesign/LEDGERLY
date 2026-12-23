@@ -69,7 +69,7 @@ To display a screenshot after adding it, use this Markdown pattern:
 - High-value debit anomaly candidates using an interquartile-range (IQR) heuristic.
 - CSV transaction import with row-level validation and import summaries.
 - CSV export for customer and transaction datasets.
-- OpenAI-powered generative AI assistant with conversational context and secure function calling over account-scoped analytics.
+- Google Gemini-powered generative AI assistant with conversational context and secure function calling over account-scoped analytics.
 
 ---
 
@@ -140,7 +140,7 @@ flowchart TB
 | Imports | CSV parsing, validation, transaction ingestion and import history |
 | Segments | RFM-style scoring and recency-based risk grouping |
 | Insights | Spending summaries and IQR-based anomaly candidates |
-| Assistant | OpenAI Responses API, function calling and authenticated workspace analytics |
+| Assistant | Google Gemini GenerateContent API, function calling and authenticated workspace analytics |
 | Exports | Customer and transaction CSV downloads |
 
 ### Request lifecycle
@@ -346,7 +346,7 @@ Open the Vite URL shown in the terminal (normally **http://localhost:5173**). Th
 | Variable | Required | Description |
 |---|---:|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma |
-| `JWT_SECRET` | Yes | Random secret used to sign and verify JWTs; minimum 32 characters |\n| `OPENAI_API_KEY` | For AI assistant | Google OpenAI API key; keep it server-side only |\n| `OPENAI_MODEL` | No | OpenAI model ID; defaults to `gpt-6.2-sol` |
+| `JWT_SECRET` | Yes | Random secret used to sign and verify JWTs; minimum 32 characters |\n| `GEMINI_API_KEY` | For AI assistant | Google Gemini API key; keep it server-side only |\n| `GEMINI_MODEL` | No | Gemini model ID; defaults to `gemini-3.8-flash` |
 | `CLIENT_ORIGIN` | Yes for deployment | Allowed frontend origin for CORS |
 | `PORT` | No | API port; defaults to 4000 locally |
 | `SMTP_HOST` | No | SMTP server hostname for password-reset email |
@@ -385,6 +385,8 @@ Configure the Node service to install dependencies from the repository and start
 - `DATABASE_URL` — Render PostgreSQL internal or external connection string, as appropriate for the service.
 - `JWT_SECRET` — strong random secret generated locally.
 - `CLIENT_ORIGIN` — the exact deployed frontend origin.
+- `GEMINI_API_KEY` — Gemini API key from Google AI Studio; keep it server-side only.
+- `GEMINI_MODEL` — optional Gemini model override (defaults to `gemini-3.8-flash`).
 - `NODE_ENV=production` — production runtime mode.
 
 ## DASHBOARD
@@ -457,7 +459,7 @@ The repository also contains a GitHub Actions workflow under `.github/workflows/
 - No live bank-account aggregation or payment execution.
 - Segmentation and churn-risk labels are rule-based RFM/recency heuristics.
 - Anomaly detection identifies records for review; it does not prove fraud.
-- The assistant uses OpenAI function calling with a bounded set of read-only analytics tools. It is not a foundation model trained specifically on banking data, and its responses still require validation before consequential decisions.
+- The assistant uses Gemini function calling with a bounded set of read-only analytics tools. It is not a foundation model trained specifically on banking data, and its responses still require validation before consequential decisions.
 - Password-reset email delivery requires SMTP configuration.
 - Production readiness depends on deployment configuration, security testing, monitoring and operational controls beyond a successful build.
 
