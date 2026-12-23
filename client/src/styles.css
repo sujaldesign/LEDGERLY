@@ -17,3 +17,11 @@
 .chart-message{height:100%;display:grid;place-items:center;color:#8d9ab0;font-size:11px}
 .range-caption{font-size:9px;color:#7788a0;margin:8px 0 0}
 @media(max-width:700px){.cashflow-controls{align-items:flex-start}.period-tabs{width:100%;justify-content:space-between}.period-tabs button{flex:1;padding:8px 5px}.range-fields{width:100%}.range-field{flex:1;align-items:flex-start;flex-direction:column}.range-field input{max-width:none;width:100%}.cashflow-summary{gap:10px}.cashflow-summary span{font-size:9px}}
+
+
+/* Profile photo and expanded personal details */
+.avatar-photo{object-fit:cover;display:block;overflow:hidden;padding:0;border-radius:50%;}
+.photo-control{display:grid;gap:6px;}
+.photo-control input[type=file]{max-width:100%;padding:10px;background:#101b2c;border:1px dashed #35445b;border-radius:10px;color:#cbd5e1;}
+.profile-form textarea{width:100%;resize:vertical;min-height:100px;padding:12px 14px;border:1px solid #2a3a52;border-radius:10px;background:#101b2c;color:#e8edf7;font:inherit;}
+.profile-form textarea:focus{outline:1px solid #8d8df5;border-color:#8d8df5;}
