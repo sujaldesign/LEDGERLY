@@ -609,12 +609,12 @@ app.get("/api/exports/transactions.csv",auth,asyncRoute(async(req,res)=>{
   res.setHeader("Content-Type","text/csv");res.setHeader("Content-Disposition",'attachment; filename="ledgerly-transactions.csv"');res.send(lines.join("\n"));
 }));
 const assistantTools = [
-    {name:"get_workspace_overview",description:"Get aggregate customer and completed transaction totals for the signed-in user's workspace.",parameters:{type:"OBJECT",properties:{dateFrom:{type:"STRING",description:"Optional inclusive date YYYY-MM-DD"},dateTo:{type:"STRING",description:"Optional inclusive date YYYY-MM-DD"}},required:[]}},
-    {name:"analyze_transactions",description:"Analyze completed transactions with optional date, type, category, city and channel filters. Returns totals and sample rows.",parameters:{type:"OBJECT",properties:{dateFrom:{type:"STRING"},dateTo:{type:"STRING"},type:{type:"STRING",enum:["CREDIT","DEBIT"]},category:{type:"STRING"},city:{type:"STRING"},channel:{type:"STRING"},limit:{type:"INTEGER"}},required:[]}},
-    {name:"get_spending_by_category",description:"Get debit spending totals grouped by category for an optional date range.",parameters:{type:"OBJECT",properties:{dateFrom:{type:"STRING"},dateTo:{type:"STRING"}},required:[]}},
-    {name:"get_top_customers",description:"Rank customers by completed debit amount in an optional date range.",parameters:{type:"OBJECT",properties:{dateFrom:{type:"STRING"},dateTo:{type:"STRING"},limit:{type:"INTEGER"}},required:[]}},
-    {name:"find_customer",description:"Find a customer by name or customer code. Returns name, customer code, city, account type/status and aggregate transaction stats only; never returns email or phone.",parameters:{type:"OBJECT",properties:{search:{type:"STRING"}},required:["search"]}},
-    {name:"get_customer_segments",description:"Summarize customers by account status, account type and 90-day activity.",parameters:{type:"OBJECT",properties:{},required:[]}}
+    {name:"get_workspace_overview",description:"Get aggregate customer and completed transaction totals for the signed-in user's workspace.",parameters:{type:"object",properties:{dateFrom:{type:"string",description:"Optional inclusive date YYYY-MM-DD"},dateTo:{type:"string",description:"Optional inclusive date YYYY-MM-DD"}},required:[]}},
+    {name:"analyze_transactions",description:"Analyze completed transactions with optional date, type, category, city and channel filters. Returns totals and sample rows.",parameters:{type:"object",properties:{dateFrom:{type:"string"},dateTo:{type:"string"},type:{type:"string",enum:["CREDIT","DEBIT"]},category:{type:"string"},city:{type:"string"},channel:{type:"string"},limit:{type:"integer"}},required:[]}},
+    {name:"get_spending_by_category",description:"Get debit spending totals grouped by category for an optional date range.",parameters:{type:"object",properties:{dateFrom:{type:"string"},dateTo:{type:"string"}},required:[]}},
+    {name:"get_top_customers",description:"Rank customers by completed debit amount in an optional date range.",parameters:{type:"object",properties:{dateFrom:{type:"string"},dateTo:{type:"string"},limit:{type:"integer"}},required:[]}},
+    {name:"find_customer",description:"Find a customer by name or customer code. Returns name, customer code, city, account type/status and aggregate transaction stats only; never returns email or phone.",parameters:{type:"object",properties:{search:{type:"string"}},required:["search"]}},
+    {name:"get_customer_segments",description:"Summarize customers by account status, account type and 90-day activity.",parameters:{type:"object",properties:{},required:[]}}
 ]
 
 
