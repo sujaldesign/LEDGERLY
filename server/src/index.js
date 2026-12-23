@@ -304,16 +304,96 @@ app.get("/api/exports/transactions.csv",auth,asyncRoute(async(req,res)=>{
   res.setHeader("Content-Type","text/csv");res.setHeader("Content-Disposition",'attachment; filename="ledgerly-transactions.csv"');res.send(lines.join("\n"));
 }));
 app.post("/api/assistant",auth,asyncRoute(async(req,res)=>{
-  const question=z.object({message:z.string().min(1).max(1000)}).parse(req.body).message.toLowerCase();
-  const [customers,tx]=await Promise.all([prisma.bankCustomer.count({where:{ownerId:req.user.sub}}),prisma.bankTransaction.findMany({where:{ownerId:req.user.sub,status:"COMPLETED"}})]);
-  const debit=tx.filter(t=>t.type==="DEBIT").reduce((s,t)=>s+t.amount,0),credit=tx.filter(t=>t.type==="CREDIT").reduce((s,t)=>s+t.amount,0);
-  const by={};tx.filter(t=>t.type==="DEBIT").forEach(t=>by[t.category]=(by[t.category]||0)+t.amount);
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
-  let answer=`Ledgerly currently has ${customers} customers and ${tx.length} completed transactions. Total recorded credits are ₹${credit.toLocaleString("en-IN")} and debits are ₹${debit.toLocaleString("en-IN")}.`;
-  if(question.includes("spend")||question.includes("category"))answer+=` The largest debit category is ${top?.[0]||"not available"} (₹${(top?.[1]||0).toLocaleString("en-IN")}).`;
-  if(question.includes("churn")||question.includes("risk"))answer+=" Open the Segments page to review recency-based churn-risk indicators. These are heuristics, not calibrated churn probabilities.";
-  if(question.includes("fraud")||question.includes("anomal"))answer+=" Open Insights to review high-value debit anomaly candidates. Flags require human review and do not establish fraud.";
-  res.json({answer,generatedAt:new Date().toISOString(),mode:"built-in"});
+  const message=z.object({message:z.string().trim().min(1).max(1000)}).parse(req.body).message;
+  const q=message.toLowerCase();
+  const ownerId=req.user.sub;
+  const [customers,transactions]=await Promise.all([
+    prisma.bankCustomer.findMany({where:{ownerId},select:{id:true,name:true,customerCode:true,city:true,accountType:true,accountStatus:true}}),
+    prisma.bankTransaction.findMany({where:{ownerId,status:"COMPLETED"},include:{customer:{select:{id:true,name:true,customerCode:true,city:true}}},orderBy:{transactionAt:"desc"}})
+  ]);
+  const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const sum=(rows,key)=>rows.reduce((v,t)=>v+Number(t[key]||0),0);
+  const credits=transactions.filter(t=>t.type==="CREDIT"),debits=transactions.filter(t=>t.type==="DEBIT");
+  const totalCredit=sum(credits,"amount"),totalDebit=sum(debits,"amount");
+  const net=totalCredit-totalDebit;
+  const now=new Date();
+  let filtered=transactions;
+  let periodLabel="all time";
+  const yearMatch=q.match(/\b(20\d{2})\b/);
+  if(yearMatch){
+    const y=Number(yearMatch[1]);filtered=transactions.filter(t=>new Date(t.transactionAt).getFullYear()===y);periodLabel="in "+y;
+  }else if(/\b(today|today's)\b/.test(q)){
+    filtered=transactions.filter(t=>new Date(t.transactionAt).toDateString()===now.toDateString());periodLabel="today";
+  }else if(/\byesterday\b/.test(q)){
+    const d=new Date(now);d.setDate(d.getDate()-1);filtered=transactions.filter(t=>new Date(t.transactionAt).toDateString()===d.toDateString());periodLabel="yesterday";
+  }else if(/\blast month\b/.test(q)){
+    const from=new Date(now.getFullYear(),now.getMonth()-1,1),to=new Date(now.getFullYear(),now.getMonth(),1);filtered=transactions.filter(t=>new Date(t.transactionAt)>=from&&new Date(t.transactionAt)<to);periodLabel="last month";
+  }else if(/\b(this month|current month)\b/.test(q)){
+    const from=new Date(now.getFullYear(),now.getMonth(),1);filtered=transactions.filter(t=>new Date(t.transactionAt)>=from);periodLabel="this month";
+  }else if(/\b(last year)\b/.test(q)){
+    const y=now.getFullYear()-1;filtered=transactions.filter(t=>new Date(t.transactionAt).getFullYear()===y);periodLabel="last year";
+  }else if(/\b(this year|current year)\b/.test(q)){
+    const y=now.getFullYear();filtered=transactions.filter(t=>new Date(t.transactionAt).getFullYear()===y);periodLabel="this year";
+  }else if(/\blast 30 days\b/.test(q)){
+    const from=new Date(now);from.setDate(from.getDate()-30);filtered=transactions.filter(t=>new Date(t.transactionAt)>=from);periodLabel="the last 30 days";
+  }
+  const fCredits=filtered.filter(t=>t.type==="CREDIT"),fDebits=filtered.filter(t=>t.type==="DEBIT");
+  const fCredit=sum(fCredits,"amount"),fDebit=sum(fDebits,"amount");
+  const categoryTotals={};fDebits.forEach(t=>categoryTotals[t.category]=(categoryTotals[t.category]||0)+Number(t.amount));
+  const categoryRows=Object.entries(categoryTotals).sort((x,y)=>y[1]-x[1]);
+  const topCategory=categoryRows[0];
+  const topTxn=[...filtered].sort((x,y)=>y.amount-x.amount)[0];
+  const avg=filtered.length?sum(filtered,"amount")/filtered.length:0;
+  let answer="";
+  const has=(...terms)=>terms.some(term=>q.includes(term));
+  const customerCount=customers.length;
+  if(has("how many customer","number of customer","total customer","customer count")){
+    answer="Your workspace has "+customerCount+" customers.";
+  }else if(has("how many transaction","number of transaction","transaction count","total transaction")){
+    answer="There are "+filtered.length+" completed transactions "+periodLabel+".";
+  }else if(has("highest spend","top spending category","most spent category","largest spend category","category has the highest","spending by category","category breakdown","spend by category")){
+    answer=topCategory?"The highest spending category "+periodLabel+" is "+topCategory[0]+" with "+fmt(topCategory[1])+" across completed debit transactions.":"There are no completed debit transactions "+periodLabel+" to calculate category spending.";
+    if(has("breakdown","all category","each category"))answer+=" Category totals: "+(categoryRows.length?categoryRows.map(([name,value])=>name+": "+fmt(value)).join("; "):"no category data")+".";
+  }else if(has("credit","deposit","money received","inflow")){
+    answer="Completed credits "+periodLabel+" total "+fmt(fCredit)+" across "+fCredits.length+" transactions.";
+  }else if(has("debit","withdraw","money spent","outflow","expense","expenses")){
+    answer="Completed debits "+periodLabel+" total "+fmt(fDebit)+" across "+fDebits.length+" transactions.";
+    if(topCategory)answer+=" The largest spending category is "+topCategory[0]+" ("+fmt(topCategory[1])+").";
+  }else if(has("net flow","net cash","net balance","difference between credit","credit minus debit")){
+    answer="Net cash flow "+periodLabel+" is "+fmt(fCredit-fDebit)+", calculated as "+fmt(fCredit)+" in credits minus "+fmt(fDebit)+" in debits.";
+  }else if(has("average transaction","average amount","mean transaction")){
+    answer="The average completed transaction amount "+periodLabel+" is "+fmt(avg)+" across "+filtered.length+" transactions.";
+  }else if(has("largest transaction","biggest transaction","highest transaction","maximum transaction")){
+    answer=topTxn?"The largest completed transaction "+periodLabel+" is "+fmt(topTxn.amount)+" ("+topTxn.type+") on "+new Date(topTxn.transactionAt).toLocaleDateString("en-IN")+".":"No completed transactions were found "+periodLabel+".";
+  }else if(has("top customer","highest spending customer","customer spend","customers spend","customer spending")){
+    const totals={};filtered.filter(t=>t.type==="DEBIT"&&t.customer).forEach(t=>{const id=t.customer.id;totals[id]||={name:t.customer.name,total:0,count:0};totals[id].total+=Number(t.amount);totals[id].count++;});
+    const top=Object.values(totals).sort((x,y)=>y.total-x.total).slice(0,5);
+    answer=top.length?"Top customers by completed debit amount "+periodLabel+": "+top.map((c,i)=>(i+1)+". "+c.name+" — "+fmt(c.total)+" ("+c.count+" transactions)").join("; "):"No customer-linked debit transactions were found "+periodLabel+".";
+  }else if(has("city","location","geograph")){
+    const cities={};filtered.forEach(t=>{const city=t.city||t.customer?.city;if(city)cities[city]=(cities[city]||0)+Number(t.amount);});
+    const top=Object.entries(cities).sort((x,y)=>y[1]-x[1]).slice(0,5);
+    answer=top.length?"Transaction amount by leading cities "+periodLabel+": "+top.map(([city,value])=>city+" — "+fmt(value)).join("; ")+".":"There is no city information in the matching transaction data.";
+  }else if(has("channel","upi","online","branch","atm")){
+    const channels={};filtered.forEach(t=>channels[t.channel]=(channels[t.channel]||0)+1);
+    const top=Object.entries(channels).sort((x,y)=>y[1]-x[1]);
+    answer=top.length?"Transaction channels by count "+periodLabel+": "+top.map(([name,count])=>name+" ("+count+")").join(", ")+".":"No transaction channel data found "+periodLabel+".";
+  }else if(has("churn","risk","at risk","inactive customer")){
+    const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()-90);
+    const recentCustomerIds=new Set(transactions.filter(t=>new Date(t.transactionAt)>=cutoff&&t.customerId).map(t=>t.customerId));
+    const inactive=customers.filter(c=>!recentCustomerIds.has(c.id));
+    answer=inactive.length+" of "+customerCount+" customers have no linked completed transaction in the last 90 days. This is a simple inactivity indicator, not a calibrated churn prediction.";
+  }else if(has("fraud","anomal","suspicious","unusual transaction")){
+    const values=debits.map(t=>t.amount).sort((x,y)=>x-y);
+    const q1=values[Math.floor(values.length*.25)]||0,q3=values[Math.floor(values.length*.75)]||0,median=values[Math.floor(values.length*.5)]||0;
+    const threshold=Math.max(q3+1.5*(q3-q1),median*3);
+    const flagged=debits.filter(t=>t.amount>threshold).slice(0,8);
+    answer=flagged.length?flagged.length+" high-value debit anomaly candidates were identified using an IQR-based review threshold. Examples: "+flagged.map(t=>fmt(t.amount)+" ("+t.category+", "+new Date(t.transactionAt).toLocaleDateString("en-IN")+")").join("; ")+". These are not confirmed fraud.":"No high-value debit anomaly candidates were identified by the current IQR-based rule. This does not prove that all transactions are safe.";
+  }else if(has("summary","summarize","overview","overall","cash flow","cashflow","financial position")){
+    answer="Workspace summary "+periodLabel+": "+filtered.length+" completed transactions, "+fmt(fCredit)+" in credits, "+fmt(fDebit)+" in debits, and net cash flow of "+fmt(fCredit-fDebit)+". There are "+customerCount+" customers in your workspace.";
+  }else{
+    answer="I couldn't confidently map that question to an available Ledgerly analysis. Try asking about customer count, transaction volume, credits, debits, net cash flow, spending categories, top customers, average or largest transaction, city or channel breakdown, inactivity risk, or anomaly candidates. You can also specify a year (for example, “Show debit spending in 2026”).";
+  }
+  res.json({answer,generatedAt:new Date().toISOString(),mode:"workspace-analytics",period:periodLabel,matchedTransactions:filtered.length});
 }));
 app.use((err,_req,res,_next)=>{
   if(err instanceof z.ZodError)return res.status(400).json({error:"Please check the submitted fields",details:err.issues.map(i=>({field:i.path.join("."),message:i.message}))});
