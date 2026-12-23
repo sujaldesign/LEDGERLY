@@ -387,7 +387,17 @@ Configure the Node service to install dependencies from the repository and start
 - `CLIENT_ORIGIN` — the exact deployed frontend origin.
 - `NODE_ENV=production` — production runtime mode.
 
-Never paste secret values into source code, README files, screenshots or issue reports.
+## DASHBOARD
+
+<img width="1898" height="910" alt="Screenshot 2026-12-23 154449" src="https://github.com/user-attachments/assets/f492a36e-9272-4d26-bd71-1afb6a34f511" />
+
+## TRANSACTIONS
+
+<img width="1895" height="925" alt="Screenshot 2026-12-23 154537" src="https://github.com/user-attachments/assets/cf1b9359-8363-4a2d-bdb9-f6bce4c2404e" />
+
+## INSIGHT
+
+<img width="1907" height="912" alt="Screenshot 2026-12-23 154549" src="https://github.com/user-attachments/assets/b32fd737-9b9c-4d51-b851-57dfd2fb99cd" />
 
 ### Health check
 
