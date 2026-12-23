@@ -164,6 +164,12 @@ app.get("/api/dashboard/cashflow",auth,asyncRoute(async(req,res)=>{
   const keyFor=d=>{const x=new Date(d);if(group==="daily")return x.toISOString().slice(0,10);if(group==="weekly"){const day=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-day);return x.toISOString().slice(0,10);}if(group==="yearly")return String(x.getUTCFullYear());return x.toISOString().slice(0,7);};
   const labelFor=key=>{if(group==="daily"||group==="weekly")return new Date(key+"T00:00:00.000Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",timeZone:"UTC"});if(group==="yearly")return key;return new Date(key+"-01T00:00:00.000Z").toLocaleDateString("en-IN",{month:"short",year:"2-digit",timeZone:"UTC"});};
   const buckets={}; for(const t of transactions){const key=keyFor(t.transactionAt);buckets[key] ||= {key,credits:0,debits:0};buckets[key][t.type.toLowerCase()+"s"]+=Number(t.amount);}
+  if(group==="yearly"){
+    for(let year=start.getUTCFullYear();year<=end.getUTCFullYear();year++){
+      const key=String(year);
+      buckets[key] ||= {key,credits:0,debits:0};
+    }
+  }
   const series=Object.values(buckets).sort((a,b)=>a.key.localeCompare(b.key)).map(b=>({...b,label:labelFor(b.key)}));
   res.json({period,group,start:start.toISOString(),end:end.toISOString(),series,totals:{credits:series.reduce((s,x)=>s+x.credits,0),debits:series.reduce((s,x)=>s+x.debits,0)}});
 }));
