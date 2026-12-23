@@ -69,7 +69,7 @@ To display a screenshot after adding it, use this Markdown pattern:
 - High-value debit anomaly candidates using an interquartile-range (IQR) heuristic.
 - CSV transaction import with row-level validation and import summaries.
 - CSV export for customer and transaction datasets.
-- Built-in analytics assistant that responds using account-scoped database summaries.
+- Gemini-powered generative AI assistant with conversational context and secure function calling over account-scoped analytics.
 
 ---
 
@@ -140,7 +140,7 @@ flowchart TB
 | Imports | CSV parsing, validation, transaction ingestion and import history |
 | Segments | RFM-style scoring and recency-based risk grouping |
 | Insights | Spending summaries and IQR-based anomaly candidates |
-| Assistant | Deterministic responses based on the signed-in user's data |
+| Assistant | Gemini generative AI, tool calling and authenticated workspace analytics |
 | Exports | Customer and transaction CSV downloads |
 
 ### Request lifecycle
@@ -346,7 +346,7 @@ Open the Vite URL shown in the terminal (normally **http://localhost:5173**). Th
 | Variable | Required | Description |
 |---|---:|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma |
-| `JWT_SECRET` | Yes | Random secret used to sign and verify JWTs; minimum 32 characters |
+| `JWT_SECRET` | Yes | Random secret used to sign and verify JWTs; minimum 32 characters |\n| `GEMINI_API_KEY` | For AI assistant | Google Gemini API key; keep it server-side only |\n| `GEMINI_MODEL` | No | Gemini model ID; defaults to `gemini-3.8-flash` |
 | `CLIENT_ORIGIN` | Yes for deployment | Allowed frontend origin for CORS |
 | `PORT` | No | API port; defaults to 4000 locally |
 | `SMTP_HOST` | No | SMTP server hostname for password-reset email |
@@ -457,7 +457,7 @@ The repository also contains a GitHub Actions workflow under `.github/workflows/
 - No live bank-account aggregation or payment execution.
 - Segmentation and churn-risk labels are rule-based RFM/recency heuristics.
 - Anomaly detection identifies records for review; it does not prove fraud.
-- The built-in assistant produces deterministic database summaries; it is not an external generative-AI integration by default.
+- The assistant uses Gemini function calling with a bounded set of read-only analytics tools. It is not a foundation model trained specifically on banking data, and its responses still require validation before consequential decisions.
 - Password-reset email delivery requires SMTP configuration.
 - Production readiness depends on deployment configuration, security testing, monitoring and operational controls beyond a successful build.
 
