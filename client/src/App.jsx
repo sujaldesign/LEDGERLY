@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState} from "react";
 import {Routes,Route,Navigate,NavLink,useNavigate,useSearchParams} from "react-router-dom";
-import {LayoutDashboard,Users,ArrowLeftRight,BrainCircuit,ChartNoAxesCombined,Upload,UserRound,LogOut,Search,Bell,Plus,Download,ShieldCheck,LockKeyhole,Eye,EyeOff,Menu,X,Send,Activity,Wallet,TrendingUp,AlertTriangle,CheckCircle2,RefreshCw} from "lucide-react";
+import {LayoutDashboard,Users,ArrowLeftRight,BrainCircuit,ChartNoAxesCombined,Upload,UserRound,LogOut,Search,Bell,Plus,Download,ShieldCheck,LockKeyhole,Eye,EyeOff,Menu,X,Send,Activity,Wallet,TrendingUp,AlertTriangle,CheckCircle2,RefreshCw,Pencil} from "lucide-react";
 import {AreaChart,Area,CartesianGrid,XAxis,YAxis,Tooltip,ResponsiveContainer,BarChart,Bar,PieChart,Pie,Cell} from "recharts";
 
 const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:0});
@@ -114,11 +114,14 @@ function Profile({user,onUserUpdate}) {
     <div className="profile-grid">
       <section className="card profile-card">
         <div className="profile-hero">
-          {avatarData?<img className="avatar big avatar-photo" src={avatarData} alt="Profile"/>:<div className="avatar big">{name?.[0]?.toUpperCase()}</div>}
+          <div className="profile-avatar-wrap">
+            {avatarData?<img className="avatar big avatar-photo" src={avatarData} alt="Profile"/>:<div className="avatar big">{name?.[0]?.toUpperCase()}</div>}
+            <input id="profile-photo-upload" className="profile-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto}/>
+            <label className="profile-photo-edit" htmlFor="profile-photo-upload" title="Change profile photo" aria-label="Change profile photo"><Pencil size={14}/></label>
+          </div>
           <div><h3>{name||user.name}</h3><p className="muted">{user.email}</p><span className="status active">{user.role}</span></div>
         </div>
         <form onSubmit={save} className="profile-form">
-          <div className="photo-control"><label className="field"><span>Profile photo</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto}/></label><small className="muted">JPG, PNG or WebP · maximum 1 MB</small>{avatarData&&<button type="button" className="text-link" onClick={()=>setAvatarData("")}>Remove photo</button>}</div>
           <Field label="Full name" value={name} onChange={e=>setName(e.target.value)} required/>
           <Field label="Email address" value={user.email} disabled/>
           <Field label="Phone" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91…"/>
