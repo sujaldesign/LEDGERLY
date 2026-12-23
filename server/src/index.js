@@ -350,13 +350,15 @@ app.post("/api/assistant",auth,asyncRoute(async(req,res)=>{
   if(has("how many customer","number of customer","total customer","customer count")){
     answer="Your workspace has "+customerCount+" customers.";
   }else if(has("how many transaction","number of transaction","transaction count","total transaction")){
-    answer="There are "+filtered.length+" completed transactions "+periodLabel+".";
+    const countRows=has("debit")?fDebits:has("credit")?fCredits:filtered;
+    const countLabel=has("debit")?"debit":has("credit")?"credit":"";
+    answer="There are "+countRows.length+" completed "+(countLabel?countLabel+" ":"")+"transactions "+periodLabel+".";
   }else if(has("highest spend","top spending category","most spent category","largest spend category","category has the highest","spending by category","category breakdown","spend by category")){
     answer=topCategory?"The highest spending category "+periodLabel+" is "+topCategory[0]+" with "+fmt(topCategory[1])+" across completed debit transactions.":"There are no completed debit transactions "+periodLabel+" to calculate category spending.";
     if(has("breakdown","all category","each category"))answer+=" Category totals: "+(categoryRows.length?categoryRows.map(([name,value])=>name+": "+fmt(value)).join("; "):"no category data")+".";
   }else if(has("credit","deposit","money received","inflow")){
     answer="Completed credits "+periodLabel+" total "+fmt(fCredit)+" across "+fCredits.length+" transactions.";
-  }else if(has("debit","withdraw","money spent","outflow","expense","expenses")){
+  }else if(has("debit","withdraw","money spent","money have spent","how much did i spend","how much have i spent","outflow","expense","expenses","spending","spent")){
     answer="Completed debits "+periodLabel+" total "+fmt(fDebit)+" across "+fDebits.length+" transactions.";
     if(topCategory)answer+=" The largest spending category is "+topCategory[0]+" ("+fmt(topCategory[1])+").";
   }else if(has("net flow","net cash","net balance","difference between credit","credit minus debit")){
