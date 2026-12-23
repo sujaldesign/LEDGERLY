@@ -318,7 +318,7 @@ function assistantDateRange(args={}) {
   const from=args.dateFrom?new Date(args.dateFrom+"T00:00:00.000Z"):null;
   const to=args.dateTo?new Date(args.dateTo+"T23:59:59.999Z"):null;
   if((from&&!Number.isFinite(from.getTime()))||(to&&!Number.isFinite(to.getTime()))||(from&&to&&from>to)) throw new Error("Invalid date range. Use YYYY-MM-DD and ensure the start is before the end.");
-  return {gte:from||undefined,lte:to||undefined};
+  const range={};if(from)range.gte=from;if(to)range.lte=to;return range;
 }
 
 async function runAssistantTool(name,args,ownerId) {
@@ -362,7 +362,7 @@ async function runAssistantTool(name,args,ownerId) {
     const rows=await prisma.bankCustomer.findMany({where:{ownerId,OR:[{name:{contains:search,mode:"insensitive"}},{customerCode:{contains:search,mode:"insensitive"}}]},select:{id:true,name:true,customerCode:true,city:true,accountType:true,accountStatus:true},take:10});
     const ids=rows.map(c=>c.id);
     const tx=ids.length?await prisma.bankTransaction.groupBy({by:["customerId","type"],where:{ownerId,customerId:{in:ids},status:"COMPLETED"},_count:{_all:true},_sum:{amount:true}}):[];
-    return {customers:rows.map(c=>({...c,transactions:tx.filter(t=>t.customerId===c.id).map(t=>({type:t.type,count:t._count._all,total:t._sum.amount||0}))}))};
+    return {customers:rows.map(c=>{const {id,...publicCustomer}=c;return {...publicCustomer,transactions:tx.filter(t=>t.customerId===id).map(t=>({type:t.type,count:t._count._all,total:t._sum.amount||0}))};})};
   }
   if(name==="get_customer_segments") {
     const [customers,transactions]=await Promise.all([
